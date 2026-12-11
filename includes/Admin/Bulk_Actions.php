@@ -39,11 +39,17 @@ class Bulk_Actions {
             return $redirect_url;
         }
 
-        $handler   = new \DJS_Watermark\Upload_Handler();
+        $handler   = djs_watermark()->upload_handler();
         $processed = 0;
 
         foreach ($post_ids as $id) {
             $id   = (int) $id;
+
+            // WordPress passes the IDs of the request unchecked - only images the user may edit.
+            if ($id <= 0 || ! current_user_can('edit_post', $id)) {
+                continue;
+            }
+
             $mime = get_post_mime_type($id);
 
             if (! in_array($mime, \DJS_Watermark::SUPPORTED_MIMES, true)) {
@@ -119,15 +125,20 @@ class Bulk_Actions {
             wp_send_json_error(__('Ungültige Aktion.', 'djs-watermark'));
         }
 
-        // Get all image attachments in batches.
+        // Collect all IDs first, then work through them in batches. Paging with an offset
+        // over the live query skips images: "remove" takes processed images out of the
+        // result (meta _djs_watermarked), so every page would start too far.
         $args = [
-            'post_type'      => 'attachment',
-            'post_mime_type' => \DJS_Watermark::SUPPORTED_MIMES,
-            'post_status'    => 'inherit',
-            'posts_per_page' => 200,
-            'fields'         => 'ids',
-            'orderby'        => 'ID',
-            'order'          => 'ASC',
+            'post_type'              => 'attachment',
+            'post_mime_type'         => \DJS_Watermark::SUPPORTED_MIMES,
+            'post_status'            => 'inherit',
+            'posts_per_page'         => -1,
+            'fields'                 => 'ids',
+            'orderby'                => 'ID',
+            'order'                  => 'ASC',
+            'no_found_rows'          => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
         ];
 
         if ($action === 'remove') {
@@ -140,24 +151,19 @@ class Bulk_Actions {
             ];
         }
 
-        $handler   = new \DJS_Watermark\Upload_Handler();
+        $handler   = djs_watermark()->upload_handler();
         $processed = 0;
-        $offset    = 0;
 
-        while (true) {
-            $args['offset'] = $offset;
-            $ids = get_posts($args);
-
-            if (empty($ids)) {
-                break;
-            }
-
+        foreach (array_chunk(array_map('intval', (array) get_posts($args)), 200) as $ids) {
             // Reset time limit per batch.
             if (function_exists('set_time_limit')) {
                 set_time_limit(60);
             }
 
             foreach ($ids as $id) {
+                if (! current_user_can('edit_post', $id)) {
+                    continue;
+                }
                 if ($action === 'apply') {
                     if ($handler->apply_watermark($id)) {
                         $processed++;
@@ -168,8 +174,6 @@ class Bulk_Actions {
                     }
                 }
             }
-
-            $offset += count($ids);
 
             // Free memory.
             wp_cache_flush_runtime();

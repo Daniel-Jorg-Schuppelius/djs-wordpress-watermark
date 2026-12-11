@@ -9,6 +9,19 @@ defined('ABSPATH') || exit;
  */
 class Upload_Handler {
 
+    /**
+     * Pseudo size for metadata['original_image']: WordPress keeps the untouched upload of big
+     * images next to the "-scaled" copy that "full" points to. It is marked together with "full",
+     * otherwise the original stays downloadable without watermark under its old address.
+     */
+    public const ORIGINAL = 'original';
+
+    /**
+     * Tolerance (seconds) between the clock of PHP and the file system when deciding whether
+     * a backup is older than its attachment.
+     */
+    private const BACKUP_CLOCK_TOLERANCE = 60;
+
     public function __construct() {
         // Hook into upload process.
         add_filter('wp_generate_attachment_metadata', [$this, 'on_upload'], 10, 2);
@@ -24,7 +37,8 @@ class Upload_Handler {
         $plugin = djs_watermark();
         $opts   = $plugin->options;
 
-        if (empty($opts['auto_watermark'])) {
+        // "Wasserzeichen-System aktivieren" switched off stops the automatic run as well.
+        if (empty($opts['watermark_enabled']) || empty($opts['auto_watermark'])) {
             return $metadata;
         }
 
@@ -81,7 +95,7 @@ class Upload_Handler {
         }
 
         $engine = $plugin->engine();
-        $sizes  = (array) ($opts['image_sizes'] ?? ['full']);
+        $sizes  = $this->sizes_to_mark((array) ($opts['image_sizes'] ?? ['full']), $metadata);
         $success = false;
 
         do_action('djs_watermark_before_apply', $attachment_id);
@@ -102,7 +116,7 @@ class Upload_Handler {
 
             // Create backup – skip watermarking if backup fails.
             if (! empty($opts['backup_enabled'])) {
-                if (! $this->backup_file($file_path, $base_dir, $plugin->backup_dir())) {
+                if (! $this->backup_file($file_path, $base_dir, $plugin->backup_dir(), $this->attachment_time($attachment_id))) {
                     continue;
                 }
             }
@@ -141,7 +155,7 @@ class Upload_Handler {
 
         $upload_dir = wp_upload_dir();
         $base_dir   = $upload_dir['basedir'];
-        $backup_dir = $plugin->backup_dir();
+        $backup_dir = $plugin->backup_dir(false);
         $sizes      = get_post_meta($attachment_id, '_djs_watermarked_sizes', true);
         $sizes      = is_array($sizes) ? $sizes : [];
         $restored   = false;
@@ -179,6 +193,14 @@ class Upload_Handler {
     private function get_size_file_path(string $size, array $metadata, string $base_dir): ?string {
         if ($size === 'full') {
             return $base_dir . '/' . $metadata['file'];
+        }
+
+        // Untouched upload of a big image ("full" is then the -scaled copy), same folder.
+        if ($size === self::ORIGINAL) {
+            if (empty($metadata['original_image'])) {
+                return null;
+            }
+            return $base_dir . '/' . dirname($metadata['file']) . '/' . wp_basename($metadata['original_image']);
         }
 
         if (isset($metadata['sizes'][$size]['file'])) {
@@ -238,9 +260,37 @@ class Upload_Handler {
     }
 
     /**
-     * Backup a file preserving directory structure.
+     * Sizes to mark: the configured ones, plus the untouched original whenever "full" is
+     * marked and WordPress keeps such an original (big images, metadata['original_image']).
      */
-    private function backup_file(string $file_path, string $base_dir, string $backup_dir): bool {
+    private function sizes_to_mark(array $sizes, array $metadata): array {
+        $sizes = array_values(array_unique(array_map('strval', $sizes)));
+        if (in_array('full', $sizes, true) && ! empty($metadata['original_image']) && ! in_array(self::ORIGINAL, $sizes, true)) {
+            $sizes[] = self::ORIGINAL;
+        }
+        return $sizes;
+    }
+
+    /**
+     * Upload time of the attachment as a Unix timestamp (0 if unknown).
+     */
+    private function attachment_time(int $attachment_id): int {
+        $time = get_post_time('U', true, $attachment_id);
+        return is_numeric($time) ? (int) $time : 0;
+    }
+
+    /**
+     * Backup a file preserving directory structure.
+     *
+     * Only called for a size that is not watermarked yet. An existing backup is kept: after an
+     * uninstall (post meta removed, backups kept on purpose) the image may already carry a
+     * watermark, and the backup is then the only clean copy. A backup that is older than the
+     * attachment itself cannot belong to it, though - it is left over from an earlier file with
+     * the same name - and is replaced by the current image.
+     *
+     * @param int $attachment_time Upload time of the attachment (0 = unknown, never replace).
+     */
+    private function backup_file(string $file_path, string $base_dir, string $backup_dir, int $attachment_time = 0): bool {
         $relative = substr($file_path, strlen($base_dir));
         if (! $relative || $relative === $file_path) {
             error_log('DJS Watermark: File not in upload dir: ' . $file_path);
@@ -254,15 +304,28 @@ class Upload_Handler {
             wp_mkdir_p($backup_file_dir);
         }
 
-        // Only backup if not already backed up.
-        if (! file_exists($backup_path)) {
-            if (! copy($file_path, $backup_path)) {
-                error_log('DJS Watermark: Backup failed for ' . $file_path);
-                return false;
-            }
+        if (file_exists($backup_path) && ! $this->is_stale_backup($backup_path, $attachment_time)) {
+            return true;
+        }
+
+        if (! copy($file_path, $backup_path)) {
+            error_log('DJS Watermark: Backup failed for ' . $file_path);
+            return false;
         }
 
         return true;
+    }
+
+    /**
+     * True if the backup was written before the attachment existed (with clock tolerance).
+     */
+    private function is_stale_backup(string $backup_path, int $attachment_time): bool {
+        if ($attachment_time <= 0) {
+            return false;
+        }
+        clearstatcache(true, $backup_path);
+        $mtime = filemtime($backup_path);
+        return $mtime !== false && $mtime < $attachment_time - self::BACKUP_CLOCK_TOLERANCE;
     }
 
     /**
@@ -274,25 +337,32 @@ class Upload_Handler {
             return;
         }
 
-        $upload_dir = wp_upload_dir();
-        $base_dir   = $upload_dir['basedir'];
-        $backup_dir = djs_watermark()->backup_dir();
+        $backup_dir = djs_watermark()->backup_dir(false);
+        if (! is_dir($backup_dir)) {
+            return;
+        }
 
-        // Delete full.
-        $relative    = $metadata['file'];
-        $backup_path = $backup_dir . '/' . $relative;
-        if (file_exists($backup_path)) {
-            wp_delete_file($backup_path);
+        // Delete full and the untouched original.
+        $relative = $metadata['file'];
+        $dir      = dirname($relative);
+        $files    = [$relative];
+        if (! empty($metadata['original_image'])) {
+            $files[] = $dir . '/' . wp_basename($metadata['original_image']);
         }
 
         // Delete sizes.
         if (! empty($metadata['sizes'])) {
-            $dir = dirname($relative);
             foreach ($metadata['sizes'] as $size_data) {
-                $bp = $backup_dir . '/' . $dir . '/' . $size_data['file'];
-                if (file_exists($bp)) {
-                    wp_delete_file($bp);
+                if (! empty($size_data['file'])) {
+                    $files[] = $dir . '/' . $size_data['file'];
                 }
+            }
+        }
+
+        foreach ($files as $file) {
+            $backup_path = $backup_dir . '/' . $file;
+            if (file_exists($backup_path)) {
+                wp_delete_file($backup_path);
             }
         }
     }

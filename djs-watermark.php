@@ -4,7 +4,7 @@
  * Plugin Name: DJS Watermark
  * Plugin URI: https://daniel-schuppelius.de/
  * Description: Hochwertige Wasserzeichen mit sauberem Alpha-Compositing. Imagick-first Engine mit GD-Fallback.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Daniel Jossef Schupplius
  * Author URI: https://daniel-schuppelius.de/
  * License: GPL-2.0-or-later
@@ -17,7 +17,7 @@
 
 defined('ABSPATH') || exit;
 
-define('DJS_WATERMARK_VERSION', '1.0.0');
+define('DJS_WATERMARK_VERSION', '1.0.1');
 define('DJS_WATERMARK_FILE', __FILE__);
 define('DJS_WATERMARK_DIR', plugin_dir_path(__FILE__));
 define('DJS_WATERMARK_URL', plugin_dir_url(__FILE__));
@@ -52,6 +52,18 @@ final class DJS_Watermark {
 
     /** Cached engine instance. */
     private ?DJS_Watermark\Engine\Engine_Interface $cached_engine = null;
+
+    /** The one upload handler (a second instance would register its hooks twice). */
+    private ?DJS_Watermark\Upload_Handler $upload_handler = null;
+
+    /** Option holding the per-site backup folder name (with a random part, not guessable from outside). */
+    public const BACKUP_DIR_OPTION = 'djs_watermark_backup_dirname';
+
+    /** Folder name used before 1.0.1 - moved to the random name on first use. */
+    private const LEGACY_BACKUP_DIR = 'djs-watermark-backup';
+
+    /** Contents of the .htaccess in the backup folder (Apache 2.4 and 2.2). */
+    private const BACKUP_HTACCESS = "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n";
 
     /** Supported MIME types for watermarking. */
     public const SUPPORTED_MIMES = [
@@ -115,6 +127,8 @@ final class DJS_Watermark {
     private function init_hooks(): void {
         add_action('plugins_loaded', [$this, 'load_textdomain']);
         add_action('admin_init', [$this, 'check_requirements']);
+        // Move backups out of the old, guessable folder as soon as an admin page loads.
+        add_action('admin_init', [$this, 'migrate_legacy_backup_dir']);
 
         // Admin settings.
         if (is_admin()) {
@@ -123,7 +137,17 @@ final class DJS_Watermark {
         }
 
         // Upload handler – always active.
-        new DJS_Watermark\Upload_Handler();
+        $this->upload_handler = new DJS_Watermark\Upload_Handler();
+    }
+
+    /**
+     * The shared upload handler (apply/remove watermarks).
+     */
+    public function upload_handler(): DJS_Watermark\Upload_Handler {
+        if (null === $this->upload_handler) {
+            $this->upload_handler = new DJS_Watermark\Upload_Handler();
+        }
+        return $this->upload_handler;
     }
 
     public function load_textdomain(): void {
@@ -191,26 +215,80 @@ final class DJS_Watermark {
 
     /**
      * Helper: get backup directory.
+     *
+     * The folder lies in the uploads directory, i.e. inside the web root. The .htaccess only
+     * protects it on Apache with AllowOverride; on nginx it is ignored. That is why the folder
+     * name carries a random part per site (option BACKUP_DIR_OPTION): the un-watermarked
+     * originals cannot be fetched by guessing the path.
+     *
+     * @param bool $create Create the folder (and its protection files) if it is missing.
      */
-    public function backup_dir(): string {
+    public function backup_dir(bool $create = true): string {
         $upload = wp_upload_dir();
-        $dir    = apply_filters('djs_watermark_backup_dir', $upload['basedir'] . '/djs-watermark-backup');
+        $dir    = apply_filters('djs_watermark_backup_dir', $upload['basedir'] . '/' . $this->backup_dir_name());
 
-        if (! is_dir($dir)) {
-            if (! wp_mkdir_p($dir)) {
+        if ($create) {
+            $this->migrate_legacy_backup_dir();
+            if (! is_dir($dir) && ! wp_mkdir_p($dir)) {
                 error_log('DJS Watermark: Cannot create backup directory: ' . $dir);
                 return $dir;
             }
-            $htaccess = $dir . '/.htaccess';
-            if (! file_exists($htaccess)) {
-                file_put_contents($htaccess, "Deny from all\n");
-            }
-            $index = $dir . '/index.php';
-            if (! file_exists($index)) {
-                file_put_contents($index, "<?php\n// Silence is golden.");
-            }
+        }
+        if (is_dir($dir)) {
+            $this->protect_backup_dir($dir);
         }
         return $dir;
+    }
+
+    /**
+     * Folder name of the backups on this site: "djs-watermark-backup-<random>", created once.
+     */
+    private function backup_dir_name(): string {
+        $name = (string) get_option(self::BACKUP_DIR_OPTION, '');
+        if (! preg_match('/^' . self::LEGACY_BACKUP_DIR . '-[a-z0-9]{24}$/', $name)) {
+            $name = self::LEGACY_BACKUP_DIR . '-' . strtolower(wp_generate_password(24, false, false));
+            update_option(self::BACKUP_DIR_OPTION, $name, true);
+        }
+        return $name;
+    }
+
+    /**
+     * Moves the backups of versions before 1.0.1 (uploads/djs-watermark-backup) to the
+     * random folder. Runs only while the old folder exists; if the new folder already
+     * exists as well, nothing is merged automatically and an error is logged.
+     */
+    public function migrate_legacy_backup_dir(): void {
+        $upload = wp_upload_dir();
+        $legacy = $upload['basedir'] . '/' . self::LEGACY_BACKUP_DIR;
+        if (! is_dir($legacy)) {
+            return;
+        }
+        $target = apply_filters('djs_watermark_backup_dir', $upload['basedir'] . '/' . $this->backup_dir_name());
+        if (rtrim($target, '/') === $legacy) {
+            return; // A filter pins the old folder on purpose.
+        }
+        if (file_exists($target)) {
+            error_log('DJS Watermark: Old backup folder ' . $legacy . ' not moved, ' . $target . ' already exists.');
+            return;
+        }
+        if (! wp_mkdir_p(dirname($target)) || ! @rename($legacy, $target)) {
+            error_log('DJS Watermark: Could not move backup folder ' . $legacy . ' to ' . $target);
+        }
+    }
+
+    /**
+     * Writes .htaccess (Apache 2.4/2.2) and index.php into the backup folder if they are missing
+     * or still hold the old single-line rule.
+     */
+    private function protect_backup_dir(string $dir): void {
+        $htaccess = $dir . '/.htaccess';
+        if (! file_exists($htaccess) || trim((string) file_get_contents($htaccess)) === 'Deny from all') {
+            file_put_contents($htaccess, self::BACKUP_HTACCESS);
+        }
+        $index = $dir . '/index.php';
+        if (! file_exists($index)) {
+            file_put_contents($index, "<?php\n// Silence is golden.");
+        }
     }
 
     /**

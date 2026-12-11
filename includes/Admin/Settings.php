@@ -679,11 +679,12 @@ class Settings {
         if (! $attachment || 'attachment' !== $attachment->post_type) {
             wp_send_json_error(__('Ungültiges Bild.', 'djs-watermark'));
         }
-        if ((int) $attachment->post_author !== get_current_user_id() && ! current_user_can('manage_options')) {
+        // The usual WordPress rule for media: whoever may edit the attachment.
+        if (! current_user_can('edit_post', $attachment_id)) {
             wp_send_json_error(__('Keine Berechtigung.', 'djs-watermark'));
         }
 
-        $handler = new \DJS_Watermark\Upload_Handler();
+        $handler = djs_watermark()->upload_handler();
 
         if ($action === 'apply') {
             $result = $handler->apply_watermark($attachment_id);

@@ -3,7 +3,8 @@
 /**
  * Uninstall DJS Watermark.
  *
- * Removes plugin options. Backup files are NOT deleted for safety.
+ * Removes plugin options. Backup files are NOT deleted for safety, and neither is the
+ * option djs_watermark_backup_dirname: it holds the random name of the backup folder.
  */
 
 defined('WP_UNINSTALL_PLUGIN') || exit;
