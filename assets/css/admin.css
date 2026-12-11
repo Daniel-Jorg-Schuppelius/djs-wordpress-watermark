@@ -1,0 +1,719 @@
+/* ==========================================================================
+   DJS Watermark – Admin Styles
+   ========================================================================== */
+
+/* Reset & Base */
+.djs-wm-wrap {
+    max-width: 100%;
+    margin: 20px 20px 20px 0;
+}
+
+.djs-wm-wrap *,
+.djs-wm-wrap *::before,
+.djs-wm-wrap *::after {
+    box-sizing: border-box;
+}
+
+/* ---------- Header ---------- */
+.djs-wm-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, #1d2327 0%, #2c3338 100%);
+    color: #fff;
+    padding: 18px 24px;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: 0;
+}
+
+.djs-wm-header h1 {
+    color: #fff;
+    font-size: 22px;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.djs-wm-header h1 .dashicons {
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+}
+
+.djs-wm-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.djs-wm-version {
+    background: rgba(255, 255, 255, 0.15);
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.djs-wm-header-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Badges */
+.djs-wm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.djs-wm-badge .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.djs-wm-badge--engine {
+    background: #2271b1;
+    color: #fff;
+}
+
+.djs-wm-badge--ok {
+    background: rgba(0, 160, 80, 0.2);
+    color: #00a050;
+}
+
+.djs-wm-badge--warn {
+    background: rgba(200, 50, 50, 0.2);
+    color: #d63638;
+}
+
+/* ---------- Tabs ---------- */
+.djs-wm-tabs {
+    display: flex;
+    gap: 0;
+    background: #f0f0f1;
+    border-bottom: 2px solid #2271b1;
+    border-radius: 0;
+    flex-wrap: wrap;
+}
+
+.djs-wm-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #50575e;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.djs-wm-tab:hover {
+    color: #1d2327;
+    background: #e7e7e8;
+}
+
+.djs-wm-tab.active {
+    color: #1d2327;
+    background: #fff;
+    border-bottom-color: #2271b1;
+    font-weight: 600;
+}
+
+.djs-wm-tab .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- Tab Panels ---------- */
+.djs-wm-tab-panel {
+    display: none;
+    padding-top: 20px;
+}
+
+.djs-wm-tab-panel.active {
+    display: block;
+}
+
+/* ---------- Cards ---------- */
+.djs-wm-card {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.djs-wm-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 16px 0;
+    padding: 0 0 12px 0;
+    border-bottom: 1px solid #f0f0f1;
+    color: #1d2327;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.djs-wm-card-title .dashicons {
+    color: #2271b1;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+/* Row layout */
+.djs-wm-row {
+    display: flex;
+    gap: 16px;
+}
+
+.djs-wm-card--half {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 782px) {
+    .djs-wm-row {
+        flex-direction: column;
+    }
+}
+
+/* ---------- Fields ---------- */
+.djs-wm-field {
+    margin-bottom: 16px;
+}
+
+.djs-wm-field:last-child {
+    margin-bottom: 0;
+}
+
+.djs-wm-label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: #1d2327;
+}
+
+.djs-wm-hint {
+    color: #787c82;
+    font-size: 12px;
+    font-style: italic;
+    margin: 4px 0 8px;
+}
+
+.djs-wm-field--half {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Inline group */
+.djs-wm-inline-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.djs-wm-inline-group label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+}
+
+/* ---------- Toggle Switch ---------- */
+.djs-wm-toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    padding: 10px 0;
+    position: relative;
+}
+
+.djs-wm-toggle input[type="checkbox"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.djs-wm-toggle-slider {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    background: #ccc;
+    border-radius: 12px;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+}
+
+.djs-wm-toggle-slider::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.djs-wm-toggle input:checked+.djs-wm-toggle-slider {
+    background: #2271b1;
+}
+
+.djs-wm-toggle input:checked+.djs-wm-toggle-slider::after {
+    transform: translateX(20px);
+}
+
+.djs-wm-toggle-label {
+    font-size: 14px;
+    color: #1d2327;
+}
+
+/* ---------- Chip / Tag Selector ---------- */
+.djs-wm-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.djs-wm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    border: 1px solid #dcdcde;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: #fff;
+    color: #50575e;
+    position: relative;
+}
+
+.djs-wm-chip:hover {
+    border-color: #2271b1;
+    color: #2271b1;
+}
+
+.djs-wm-chip.active {
+    background: #2271b1;
+    border-color: #2271b1;
+    color: #fff;
+}
+
+.djs-wm-chip input[type="checkbox"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- Type Switcher ---------- */
+.djs-wm-type-switcher {
+    display: flex;
+    gap: 12px;
+}
+
+.djs-wm-type-option {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 20px;
+    border: 2px solid #dcdcde;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    position: relative;
+}
+
+.djs-wm-type-option:hover {
+    border-color: #2271b1;
+    background: #f0f6fc;
+}
+
+.djs-wm-type-option.active {
+    border-color: #2271b1;
+    background: #f0f6fc;
+    box-shadow: 0 0 0 1px #2271b1;
+}
+
+.djs-wm-type-option input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.djs-wm-type-option .dashicons {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+    color: #2271b1;
+}
+
+.djs-wm-type-option strong {
+    font-size: 14px;
+}
+
+.djs-wm-type-option small {
+    color: #787c82;
+    font-size: 12px;
+}
+
+/* ---------- Image Picker ---------- */
+.djs-wm-image-picker {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.djs-wm-image-preview {
+    width: 180px;
+    height: 180px;
+    border: 2px dashed #dcdcde;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: repeating-conic-gradient(#f6f7f7 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.djs-wm-image-preview:hover {
+    border-color: #2271b1;
+}
+
+.djs-wm-image-preview.has-image {
+    border-style: solid;
+}
+
+.djs-wm-image-preview img {
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    object-fit: contain;
+}
+
+.djs-wm-image-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: #a7aaad;
+}
+
+.djs-wm-image-placeholder .dashicons {
+    font-size: 36px;
+    width: 36px;
+    height: 36px;
+}
+
+.djs-wm-image-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+/* ---------- Position Grid ---------- */
+.djs-wm-position-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    gap: 6px;
+    justify-content: center;
+}
+
+.djs-wm-pos-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border: 2px solid #dcdcde;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 22px;
+    transition: all 0.15s ease;
+    background: #fff;
+    color: #50575e;
+    position: relative;
+    overflow: hidden;
+}
+
+.djs-wm-pos-cell:hover {
+    border-color: #2271b1;
+    color: #2271b1;
+    background: #f0f6fc;
+}
+
+.djs-wm-pos-cell.active {
+    border-color: #2271b1;
+    background: #2271b1;
+    color: #fff;
+    box-shadow: 0 0 0 1px #2271b1;
+}
+
+.djs-wm-pos-cell input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- Range Sliders ---------- */
+.djs-wm-range-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.djs-wm-range-label-min {
+    font-size: 12px;
+    color: #787c82;
+    min-width: 30px;
+}
+
+.djs-wm-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: #dcdcde;
+    border-radius: 3px;
+    outline: none;
+    flex: 1;
+}
+
+.djs-wm-range--wide {
+    min-width: 200px;
+}
+
+.djs-wm-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #2271b1;
+    cursor: pointer;
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.djs-wm-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #2271b1;
+    cursor: pointer;
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.djs-wm-range-output {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    padding: 4px 10px;
+    background: #f0f0f1;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 14px;
+    color: #2271b1;
+    text-align: center;
+}
+
+/* Color input */
+.djs-wm-color-input {
+    width: 50px;
+    height: 34px;
+    padding: 2px;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* ---------- Save Bar ---------- */
+.djs-wm-save-bar {
+    padding: 20px 24px;
+    position: sticky;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(4px);
+    border-top: 1px solid #f0f0f1;
+    z-index: 10;
+}
+
+/* ---------- Tool Cards ---------- */
+.djs-wm-tool-card {
+    text-align: center;
+    padding: 30px 24px;
+}
+
+.djs-wm-tool-card p {
+    color: #787c82;
+    margin: 8px 0 20px;
+}
+
+.djs-wm-tool-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.djs-wm-tool-icon .dashicons {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: #fff;
+}
+
+.djs-wm-tool-icon--apply {
+    background: linear-gradient(135deg, #00a32a, #007017);
+}
+
+.djs-wm-tool-icon--remove {
+    background: linear-gradient(135deg, #d63638, #a01b1d);
+}
+
+/* Progress */
+.djs-wm-progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.djs-wm-progress-wrap progress {
+    flex: 1;
+    height: 28px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.djs-wm-progress-wrap progress::-webkit-progress-bar {
+    background: #f0f0f1;
+    border-radius: 4px;
+}
+
+.djs-wm-progress-wrap progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #2271b1, #135e96);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+#djs-wm-progress-text {
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* ---------- Media Library ---------- */
+.djs-wm-media-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.djs-wm-media-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 3px;
+}
+
+.djs-wm-media-badge--active {
+    background: #e6f6eb;
+    color: #00a32a;
+}
+
+.djs-wm-media-badge .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.djs-wm-media-status.spinner {
+    float: none;
+    margin: 0;
+}
+
+/* Media row actions */
+.djs-wm-row-action {
+    cursor: pointer;
+}
+
+/* ---------- Select inputs ---------- */
+.djs-wm-wrap select {
+    min-width: 260px;
+    width: 100%;
+    max-width: 400px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid #dcdcde;
+    font-size: 13px;
+}
+
+/* ---------- General form elements ---------- */
+.djs-wm-wrap input[type="number"].small-text {
+    width: 70px;
+}
+
+.djs-wm-wrap input[type="text"].regular-text {
+    width: 100%;
+    max-width: 400px;
+}
